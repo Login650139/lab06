@@ -9,42 +9,88 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  build-linux:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Install RPM build tools
+      - uses: actions/checkout@v4
+      - name: Install RPM
         run: sudo apt-get update && sudo apt-get install -y rpm
-
-      - name: Configure CMake
+      - name: Configure
         run: |
           VERSION=${GITHUB_REF_NAME#v}
           cmake -B build -D SOLVER_VERSION="${VERSION}"
+      - name: Build
+        run: cmake --build build
+      - name: Package (binary)
+        run: cmake --build build --target package
+      - name: Package (source)
+        run: cmake --build build --target package_source
+      - name: Upload artifacts (Linux)
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-packages
+          path: |
+            build/*.deb
+            build/*.rpm
+            build/*.tar.gz
+            build/*.zip
 
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install WiX Toolset (for MSI)
+        run: |
+          choco install wixtoolset -y
+          echo "C:\Program Files (x86)\WiX Toolset v3.11\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Configure
+        run: |
+          $VERSION = $env:GITHUB_REF_NAME -replace '^v',''
+          cmake -B build -D SOLVER_VERSION="$VERSION"
       - name: Build
         run: cmake --build build --config Release
-
-      - name: Create binary packages (DEB, RPM)
-        run: cmake --build build --target package
-
-      - name: Create source packages (TGZ, ZIP)
-        run: cmake --build build --target package_source
-
-      - name: List generated packages
-        run: ls -la build/*.{deb,rpm,tar.gz,zip} 2>/dev/null || true
-
-      - name: Create GitHub Release and upload assets
-        uses: ncipollo/release-action@v1.14.0
+      - name: Package (MSI)
+        run: cpack --config build/CPackConfig.cmake -G WIX -B build
+      - name: Upload artifact (MSI)
+        uses: actions/upload-artifact@v4
         with:
-          artifacts: "build/*.deb,build/*.rpm,build/*.tar.gz,build/*.zip"
-          token: ${{ secrets.GITHUB_TOKEN }}
-          tag: ${{ github.ref_name }}
-          name: Release ${{ github.ref_name }}
-          body: |
-            Automated release for version ${{ github.ref_name }}.
-            Contains binary packages (DEB, RPM) and source archives (TGZ, ZIP).
-          draft: false
-          prerelease: false
+          name: windows-packages
+          path: build/*.msi
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: |
+          VERSION=${GITHUB_REF_NAME#v}
+          cmake -B build -D SOLVER_VERSION="${VERSION}"
+      - name: Build
+        run: cmake --build build --config Release
+      - name: Package (DMG)
+        run: |
+          cd build
+          cpack -G DragNDrop
+      - name: Upload artifact (DMG)
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-packages
+          path: build/*.dmg
+
+  release:
+    needs: [build-linux, build-windows, build-macos]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: List all packages
+        run: find artifacts -type f -name "*.deb" -o -name "*.rpm" -o -name "*.tar.gz" -o -name "*.zip" -o -name "*.msi" -o -name "*.dmg" | xargs ls -la
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: artifacts/**/*
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
