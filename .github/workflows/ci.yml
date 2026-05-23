@@ -39,18 +39,18 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install WiX Toolset
-        run: choco install wixtoolset -y
-      - name: Configure
-        run: |
-          $VERSION = $env:GITHUB_REF_NAME -replace '^v',''
-          cmake -B build -D SOLVER_VERSION="$VERSION" -DCPACK_GENERATOR="WIX"
+#      - name: Install WiX Toolset
+ #       run: choco install wixtoolset -y
+        - name: Configure
+  run: |
+    $VERSION = $env:GITHUB_REF_NAME -replace '^v',''
+    cmake -B build -D SOLVER_VERSION="$VERSION" -DCPACK_GENERATOR="NSIS"
       - name: Build
         run: cmake --build build --config Release
-      - name: Package
-        run: |
-          cd build
-          cpack -G WIX -C Release
+- name: Package
+  run: |
+    cd build
+    cpack -G NSIS -C Release
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
