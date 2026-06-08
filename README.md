@@ -1,6 +1,6 @@
 # Laboratory work #6
 
-[![CI](https://github.com/dmitriysd9202/lab06/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dmitriysd9202/lab06/actions/workflows/ci.yml)
+[![CI](https://github.com/Login650139/lab06/actions/workflows/package.yml/badge.svg?branch=main)](https://github.com/Login650139/lab06/actions/workflows/package.yml)
 
 ## Цель
 Настроить CPack для генерации пакетов (DEB, RPM, TGZ, ZIP) и GitHub Actions для автоматического релиза по тегу.
@@ -9,7 +9,7 @@
 - Создан репозиторий lab06, скопированы необходимые библиотеки.
 - Написан CMakeLists.txt с установкой solver и настройкой версии.
 - Настроен CPackConfig.cmake – добавлены контакты, имена пакетов, генераторы.
-- Организован GitHub Actions workflow (ci.yml):
+- Организован GitHub Actions workflow (package.yml):
   - триггер на пуш тегов v*
   - установка rpm
   - конфигурация, сборка, вызов cpack
@@ -20,7 +20,7 @@
 - Созданы теги v1.0.0 ... v1.0.5, последний прошёл успешно.
 
 ## Результаты
-- Релиз v1.0.5: https://github.com/dmitriysd9202/lab06/releases/tag/v1.0.5
+- Релиз v1.0.5: https://github.com/Login650139/lab06/releases/tag/v1.0.5
 - К релизу приложены 4 пакета (deb, rpm, tar.gz, zip).
 
 ## Вывод

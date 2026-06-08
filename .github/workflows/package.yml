@@ -1,0 +1,73 @@
+name: Package and Release
+
+on:
+  push:
+    branches: [ main, master ]
+    tags:
+      - 'v*'
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build-and-package:
+    name: ${{ matrix.os }}-${{ matrix.build-type }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            build-type: linux-deb
+            cpack-generator: DEB
+          - os: ubuntu-latest
+            build-type: linux-rpm
+            cpack-generator: RPM
+            extra-deps: rpm
+          - os: windows-latest
+            build-type: windows-msi
+            cpack-generator: WIX
+          - os: macos-latest
+            build-type: macos-dmg
+            cpack-generator: DragNDrop
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies (RPM)
+        if: matrix.extra-deps == 'rpm'
+        run: sudo apt-get install -y rpm
+
+      - name: Configure CMake
+        run: cmake -H. -B_build -DCPACK_GENERATOR=${{ matrix.cpack-generator }}
+
+      - name: Build
+        run: cmake --build _build
+
+      - name: Package
+        run: cmake --build _build --target package
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v3
+        with:
+          name: ${{ matrix.os }}-${{ matrix.build-type }}
+          path: _build/*.deb _build/*.rpm _build/*.msi _build/*.dmg _build/*.tar.gz _build/*.zip
+
+  upload-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build-and-package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v3
+      - name: Create Release
+        id: create_release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: |
+            **/*.deb
+            **/*.rpm
+            **/*.msi
+            **/*.dmg
+            **/*.tar.gz
+            **/*.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

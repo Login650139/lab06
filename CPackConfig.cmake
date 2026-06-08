@@ -1,6 +1,6 @@
 include(InstallRequiredSystemLibraries)
 
-set(CPACK_PACKAGE_CONTACT "dmitriysd9202@gmail.com")
+set(CPACK_PACKAGE_CONTACT "d7445580@gmail.com")
 set(CPACK_PACKAGE_NAME "solverapp")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Quadratic equation solver")
 set(CPACK_PACKAGE_VERSION "${SOLVER_VERSION}")
