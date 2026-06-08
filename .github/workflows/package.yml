@@ -46,7 +46,7 @@ jobs:
         run: cmake --build _build --target package
 
       - name: Upload package artifact
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.os }}-${{ matrix.build-type }}
           path: _build/*.deb _build/*.rpm _build/*.msi _build/*.dmg _build/*.tar.gz _build/*.zip
@@ -57,7 +57,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Download all artifacts
-        uses: actions/download-artifact@v3
+        uses: actions/download-artifact@v4
       - name: Create Release
         id: create_release
         uses: softprops/action-gh-release@v1
